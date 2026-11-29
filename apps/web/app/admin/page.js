@@ -6,6 +6,7 @@ import Editor from './Editor';
 import {clean} from '../../lib/clean';
 import {shrink} from '../../lib/shrink';
 const sb=sbBrowser();
+const AI_FN='ai-summary';
 const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=d=>d?new Date(d).toLocaleString():'';
@@ -103,10 +104,16 @@ function Articles({can,edit,setEdit,say,refresh}){
    {can('articles.delete')&&<button className="danger" onClick={async()=>{if(!sure('Delete "'+r.title+'" permanently? This cannot be undone.'))return;const {error}=await sb.from('articles').delete().eq('id',r.id);say(error?error.message:'Article deleted');load();refresh()}}>🗑 Delete</button>}</div></div>)}</div>}
 
 function ArticleForm({a0,cats,can,say,done,cancel}){
- const [a,setA]=useState(a0),content=useRef(a0.content||''),[busy,setBusy]=useState(false),approver=can('articles.approve');
+ const [a,setA]=useState(a0),content=useRef(a0.content||''),[busy,setBusy]=useState(false),[ai,setAi]=useState(false),approver=can('articles.approve');
+ const aiSummary=async silent=>{const text=(content.current||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ');
+  if(!(a.title||'').trim()&&!text.trim()){if(!silent)say('Add a headline or some text first');return null}
+  setAi(true);const {data,error}=await sb.functions.invoke(AI_FN,{body:{title:a.title||'',text}});setAi(false);
+  if(error||data?.error){if(!silent)say('AI summary failed: '+(data?.error||error.message));return null}return data.summary};
+ const genClick=async()=>{const t=await aiSummary(false);if(t){setA(x=>({...x,excerpt:t}));say('Summary written. You can edit it.')}};
  const set=k=>e=>setA({...a,[k]:e.target.value}),tick=k=>e=>setA({...a,[k]:e.target.checked});
  const save=async status=>{if(!(a.title||'').trim())return say('Please add a headline first');setBusy(true);
-  const html=content.current||'';const row={title:a.title.trim(),slug:(a.slug||slugify(a.title)).trim(),excerpt:a.excerpt||'',content:html,
+  let excerpt=a.excerpt||'';if(!excerpt.trim()){const t=await aiSummary(true);if(t)excerpt=t}
+  const html=content.current||'';const row={title:a.title.trim(),slug:(a.slug||slugify(a.title)).trim(),excerpt,content:html,
    cover_image_url:a.cover_image_url||((html.match(/<img[^>]+src="([^"]+)"/)||[])[1])||null,category_id:a.category_id||null,is_breaking:!!a.is_breaking,is_sponsored:!!a.is_sponsored,allow_comments:a.allow_comments!==false,status};
   const {error}=a.id?await sb.from('articles').update(row).eq('id',a.id):await sb.from('articles').insert(row);setBusy(false);
   if(error)return say(/duplicate/i.test(error.message)?'That headline is already used. Change it slightly.':error.message);
@@ -116,7 +123,8 @@ function ArticleForm({a0,cats,can,say,done,cancel}){
   {a.review_note&&a.status==='rejected'&&<p className="adm-badge rejected">Reviewer note: {a.review_note}</p>}
   <label>Headline<input value={a.title||''} onChange={set('title')} placeholder="Write a clear headline"/></label>
   <label>Web address (optional)<input value={a.slug||''} onChange={set('slug')} placeholder="made automatically from the headline"/></label>
-  <label>Short summary<textarea rows={2} value={a.excerpt||''} onChange={set('excerpt')} placeholder="One or two lines shown on the home page"/></label>
+  <div className="adm-row" style={{justifyContent:'space-between',marginTop:8}}><b style={{fontSize:14}}>Short summary</b><button type="button" disabled={ai} onClick={genClick}>✨ {ai?'Writing…':'Write with AI'}</button></div>
+  <textarea rows={2} value={a.excerpt||''} onChange={set('excerpt')} placeholder="Leave empty and AI will write a captivating one when you save"/>
   <label>Category<select value={a.category_id||''} onChange={set('category_id')}><option value="">No category</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
   <label>Cover image<input value={a.cover_image_url||''} onChange={set('cover_image_url')} placeholder="Paste an image link, or upload one below"/></label>
   <label>Or upload a cover picture <input type="file" accept="image/*" onChange={async e=>{const f=e.target.files[0];if(!f)return;try{const url=await upload(f,'cover');setA({...a,cover_image_url:url});say('Cover uploaded')}catch(err){say('Upload failed: '+err.message)}}}/></label>

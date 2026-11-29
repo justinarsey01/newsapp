@@ -12,10 +12,12 @@ export default async function Article({params}){const a=await get(params.slug);
  const ld={'@context':'https://schema.org','@type':'NewsArticle',headline:a.title,datePublished:a.published_at,dateModified:a.updated_at,image:a.cover_image_url?[a.cover_image_url]:undefined};
  return <main><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld)}}/>
  {a.categories&&<a href={`/category/${a.categories.slug}`} className="mut">{a.categories.name}</a>}
- <h1>{a.title}</h1><p className="mut">{new Date(a.published_at).toLocaleString()}</p>
+ <h1>{a.title}</h1>{a.excerpt&&<p className="lede">{a.excerpt}</p>}<p className="mut">{new Date(a.published_at).toLocaleString()}</p>
  {a.cover_image_url&&<img src={a.cover_image_url} style={{width:'100%'}} alt=""/>}
  <div className="art" dangerouslySetInnerHTML={{__html:clean(a.content)}}/><AdSlot name="ad_article"/>
  <Share url={`${site}/article/${a.slug}`} title={a.title}/>
+ 
+ 
+ {a.allow_comments!==false?<Comments articleId={a.id}/>:<p className="mut">Comments are turned off for this story.</p>}
  {rel?.length>0&&<section className="keep"><h3 className="sec"><span>MORE IN {a.categories?.name?.toUpperCase()}</span></h3><div className="grid">{rel.map(r=><Card key={r.slug} a={r}/>)}</div></section>}
- {latest.length>0&&<section className="keep"><h3 className="sec"><span>LATEST NEWS</span></h3><div className="rows">{latest.map(r=><Row key={r.slug} a={r}/>)}</div></section>}
- {a.allow_comments!==false?<Comments articleId={a.id}/>:<p className="mut">Comments are turned off for this story.</p>}</main>}
+ {latest.length>0&&<section className="keep"><h3 className="sec"><span>LATEST NEWS</span></h3><div className="rows">{latest.map(r=><Row key={r.slug} a={r}/>)}</div></section>}</main>}
