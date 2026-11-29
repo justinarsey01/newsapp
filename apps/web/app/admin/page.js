@@ -15,7 +15,7 @@ const STATUS={draft:'Draft',pending_review:'Waiting for review',published:'Publi
 const upload=async(file,prefix)=>{const f=await shrink(file);const p=prefix+'-'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9.]/g,'_');
  const {error}=await sb.storage.from('media').upload(p,f,{cacheControl:'31536000'});if(error)throw error;return sb.storage.from('media').getPublicUrl(p).data.publicUrl};
 const CSS=`.adm{display:grid;grid-template-columns:240px 1fr;max-width:1280px;margin:0 auto;min-height:70vh}
-.adm-side{padding:14px;border-right:1px solid var(--bd);position:sticky;top:96px;align-self:start;max-height:calc(100vh - 110px);overflow:auto}
+.adm-side{padding:14px;border-right:1px solid var(--bd);position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
 .adm-user{padding:10px 12px;margin-bottom:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;display:flex;flex-direction:column}.adm-user small{color:var(--mut)}
 .adm-g{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:14px 8px 4px}
 .adm-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:10px 12px;border-radius:10px;font-size:15px;margin:1px 0}

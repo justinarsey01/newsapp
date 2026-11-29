@@ -109,3 +109,8 @@ html{scroll-padding-top:96px}
 .talert.sev-moderate{border-left-color:#d4ac0d}
 .talert.sev-clear{border-left-color:#27ae60}
 .lede{font-size:19px;color:var(--mut);margin:4px 0 12px;line-height:1.5}
+.cl{border:1px solid var(--bd);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:700;font-size:14px}
+.grp{gap:8px}
+.cl:hover{border-color:var(--ac);color:var(--ac);background:var(--card)}
+.cl.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cl.on:hover{color:#fff}
