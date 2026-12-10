@@ -114,3 +114,50 @@ html{scroll-padding-top:96px}
 .cl:hover{border-color:var(--ac);color:var(--ac);background:var(--card)}
 .cl.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .cl.on:hover{color:#fff}
+/* theme-gold-v1 */
+:root{--ac:#0b6b3a;--gold:#b8860b;--gold2:#d4a62a;--lime:#b8860b;--hd:linear-gradient(90deg,#ffffff,#faf4df)}
+[data-theme=dark]{--ac:#3fcf86;--gold:#d4a62a;--gold2:#e6bf4f;--lime:#d4a62a;--hd:linear-gradient(90deg,#181d1a,#241f10)}
+body{background:radial-gradient(1100px 480px at 50% -180px,rgba(184,134,11,.12),transparent 70%),var(--bg)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.2px}
+.adm h1,.adm h2,.adm h3,.stbox h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{border:1px solid rgba(184,134,11,.4);box-shadow:0 10px 30px rgba(0,0,0,.1);backdrop-filter:blur(14px)}
+.logo{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.5px}.logo span{color:var(--gold)}
+.sec:before{background:linear-gradient(90deg,var(--ac),var(--gold))}.sec:after{background:linear-gradient(270deg,var(--ac),var(--gold))}
+.sec span{background:linear-gradient(135deg,var(--ac),#064d27);box-shadow:0 0 0 5px rgba(184,134,11,.22)}
+.sech{border-left-color:var(--gold)}
+.story img,.rowi img{box-shadow:4px 4px 0 rgba(184,134,11,.32)}
+.story img[src*="/fr-"],.rowi img[src*="/fr-"]{border:0;box-shadow:none}
+.story.lead:after{background:var(--gold)}
+.story,.rowi{transition:transform .25s ease,box-shadow .25s ease}
+.story:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.16)}
+.story.lead:hover{box-shadow:0 14px 30px rgba(184,134,11,.3)}
+.hero,.csec{animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cl{border-color:rgba(184,134,11,.45)}
+.cl:hover{border-color:var(--gold);color:var(--gold)}
+.cl.on{background:linear-gradient(135deg,var(--ac),#064d27);box-shadow:0 0 0 2px rgba(184,134,11,.55)}
+.cl.on:hover{color:#fff}
+.morebtn{border-color:var(--gold);color:var(--gold);background:rgba(184,134,11,.1)}
+.morebtn:hover{background:var(--gold);color:#fff}
+.sendbtn{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1d00}
+.subbtn{background:linear-gradient(135deg,var(--ac),#064d27);box-shadow:0 0 0 2px rgba(184,134,11,.5)}
+.subbar{background:linear-gradient(135deg,#064d27,#0a7a3d 55%,#8a6508)}
+.foot{background:linear-gradient(180deg,#0b2a1a,#06180e);border-top:3px solid var(--gold)}
+.ticker{display:flex;align-items:center;gap:12px;background:#064d27;color:#fff;font-size:13px;overflow:hidden}
+.ticker b{background:var(--gold);color:#2a1d00;padding:7px 14px;flex:none;letter-spacing:1px}
+.tkwrap{overflow:hidden;flex:1}
+.tktrack{display:flex;gap:48px;width:max-content;animation:tk 40s linear infinite;padding:7px 0}
+.tktrack a{white-space:nowrap}.tktrack:hover{animation-play-state:paused}
+@keyframes tk{to{transform:translateX(-50%)}}
+.rprog{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--ac),var(--gold));z-index:70;transition:width .1s}
+.stchip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(184,134,11,.55);background:var(--card);color:var(--fg);padding:7px 12px;border-radius:22px;font-size:13px;max-width:150px}
+.stchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.stmodal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:grid;place-items:center;padding:16px;backdrop-filter:blur(4px)}
+.stbox{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--gold);border-radius:20px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:22px}
+.stbox h2{margin:0 0 4px}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.stopt{border-radius:12px;padding:10px;text-align:center}.stopt:hover{border-color:var(--gold)}
+.stopt.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.stfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.stchip{padding:7px 10px;max-width:100px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

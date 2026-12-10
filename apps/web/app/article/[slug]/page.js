@@ -1,4 +1,4 @@
-import {supabase} from '../../../lib/supabase';import Card,{Row} from '../../Card';import Comments from './Comments';import Share from './Share';import {clean} from '../../../lib/clean';import AdSlot from '../../AdSlot';
+import {supabase} from '../../../lib/supabase';import Card,{Row} from '../../Card';import Comments from './Comments';import Share from './Share';import ReadProgress from '../../ReadProgress';import {clean} from '../../../lib/clean';import AdSlot from '../../AdSlot';
 export const revalidate=60;
 const get=s=>supabase.from('articles').select('*,categories(name,slug)').eq('slug',s).eq('status','published').single().then(r=>r.data);
 export async function generateMetadata({params}){const a=await get(params.slug);
@@ -10,7 +10,7 @@ export default async function Article({params}){const a=await get(params.slug);
  const {data:more}=await supabase.from('articles').select('id,title,slug,excerpt,cover_image_url,published_at,categories(name)').eq('status','published').neq('id',a.id).order('published_at',{ascending:false}).limit(10);
  const relSlugs=new Set((rel||[]).map(r=>r.slug)),latest=(more||[]).filter(m=>!relSlugs.has(m.slug)).slice(0,6);
  const ld={'@context':'https://schema.org','@type':'NewsArticle',headline:a.title,datePublished:a.published_at,dateModified:a.updated_at,image:a.cover_image_url?[a.cover_image_url]:undefined};
- return <main><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/>
+ return <main><ReadProgress/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/>
  {a.categories&&<a href={`/category/${a.categories.slug}`} className="mut">{a.categories.name}</a>}
  <h1>{a.title}</h1>{a.excerpt&&<p className="lede">{a.excerpt}</p>}<p className="mut">{new Date(a.published_at).toLocaleString()}</p>
  {a.cover_image_url&&<img src={a.cover_image_url} style={{width:'100%'}} alt=""/>}

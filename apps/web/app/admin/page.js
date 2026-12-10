@@ -4,7 +4,8 @@ import {sbBrowser} from '../../lib/auth';
 import {ROLES,PERMS} from '@news/shared';
 import Editor from './Editor';
 import {clean} from '../../lib/clean';
-import {shrink} from '../../lib/shrink';
+import {shrink,framed,prefs} from '../../lib/shrink';
+import {STATES} from '../../lib/states';
 const sb=sbBrowser();
 const AI_FN='ai-summary';
 const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -12,10 +13,10 @@ const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const when=d=>d?new Date(d).toLocaleString():'';
 const sure=m=>window.confirm(m);
 const STATUS={draft:'Draft',pending_review:'Waiting for review',published:'Published',rejected:'Sent back'};
-const upload=async(file,prefix)=>{const f=await shrink(file);const p=prefix+'-'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9.]/g,'_');
+const upload=async(file,prefix)=>{const fr=prefix==='cover'&&prefs.frame;const f=fr?await framed(file):await shrink(file);const p=(fr?'fr':prefix)+'-'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9.]/g,'_');
  const {error}=await sb.storage.from('media').upload(p,f,{cacheControl:'31536000'});if(error)throw error;return sb.storage.from('media').getPublicUrl(p).data.publicUrl};
 const CSS=`.adm{display:grid;grid-template-columns:240px 1fr;max-width:1280px;margin:0 auto;min-height:70vh}
-.adm-side{padding:14px;border-right:1px solid var(--bd);position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
+.adm-side{padding:14px;border-right:1px solid var(--bd);position:sticky;top:96px;align-self:start;max-height:calc(100vh - 110px);overflow:auto}
 .adm-user{padding:10px 12px;margin-bottom:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;display:flex;flex-direction:column}.adm-user small{color:var(--mut)}
 .adm-g{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:14px 8px 4px}
 .adm-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:10px 12px;border-radius:10px;font-size:15px;margin:1px 0}
@@ -104,17 +105,18 @@ function Articles({can,edit,setEdit,say,refresh}){
    {can('articles.delete')&&<button className="danger" onClick={async()=>{if(!sure('Delete "'+r.title+'" permanently? This cannot be undone.'))return;const {error}=await sb.from('articles').delete().eq('id',r.id);say(error?error.message:'Article deleted');load();refresh()}}>🗑 Delete</button>}</div></div>)}</div>}
 
 function ArticleForm({a0,cats,can,say,done,cancel}){
- const [a,setA]=useState(a0),content=useRef(a0.content||''),[busy,setBusy]=useState(false),[ai,setAi]=useState(false),approver=can('articles.approve');
+ const [a,setA]=useState(a0),content=useRef(a0.content||''),[busy,setBusy]=useState(false),[ai,setAi]=useState(false),[frameOn,setFrameOn]=useState(prefs.frame),approver=can('articles.approve');
  const aiSummary=async silent=>{const text=(content.current||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ');
   if(!(a.title||'').trim()&&!text.trim()){if(!silent)say('Add a headline or some text first');return null}
   setAi(true);const {data,error}=await sb.functions.invoke(AI_FN,{body:{title:a.title||'',text}});setAi(false);
   if(error||data?.error){if(!silent)say('AI summary failed: '+(data?.error||error.message));return null}return data.summary};
  const genClick=async()=>{const t=await aiSummary(false);if(t){setA(x=>({...x,excerpt:t}));say('Summary written. You can edit it.')}};
  const set=k=>e=>setA({...a,[k]:e.target.value}),tick=k=>e=>setA({...a,[k]:e.target.checked});
+ const toggleFrame=e=>{prefs.frame=e.target.checked;setFrameOn(e.target.checked);try{localStorage.frameOff=e.target.checked?'':'1'}catch(_){}};
  const save=async status=>{if(!(a.title||'').trim())return say('Please add a headline first');setBusy(true);
   let excerpt=a.excerpt||'';if(!excerpt.trim()){const t=await aiSummary(true);if(t)excerpt=t}
   const html=content.current||'';const row={title:a.title.trim(),slug:(a.slug||slugify(a.title)).trim(),excerpt,content:html,
-   cover_image_url:a.cover_image_url||((html.match(/<img[^>]+src="([^"]+)"/)||[])[1])||null,category_id:a.category_id||null,is_breaking:!!a.is_breaking,is_sponsored:!!a.is_sponsored,allow_comments:a.allow_comments!==false,status};
+   cover_image_url:a.cover_image_url||((html.match(/<img[^>]+src="([^"]+)"/)||[])[1])||null,category_id:a.category_id||null,is_breaking:!!a.is_breaking,is_sponsored:!!a.is_sponsored,allow_comments:a.allow_comments!==false,states:a.states||[],status};
   const {error}=a.id?await sb.from('articles').update(row).eq('id',a.id):await sb.from('articles').insert(row);setBusy(false);
   if(error)return say(/duplicate/i.test(error.message)?'That headline is already used. Change it slightly.':error.message);
   say(status==='draft'?'Draft saved':approver?'Published':'Submitted for review');done()};
@@ -126,8 +128,11 @@ function ArticleForm({a0,cats,can,say,done,cancel}){
   <div className="adm-row" style={{justifyContent:'space-between',marginTop:8}}><b style={{fontSize:14}}>Short summary</b><button type="button" disabled={ai} onClick={genClick}>✨ {ai?'Writing…':'Write with AI'}</button></div>
   <textarea rows={2} value={a.excerpt||''} onChange={set('excerpt')} placeholder="Leave empty and AI will write a captivating one when you save"/>
   <label>Category<select value={a.category_id||''} onChange={set('category_id')}><option value="">No category</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+  <details style={{margin:'8px 0'}}><summary style={{cursor:'pointer',fontWeight:600,fontSize:14}}>States this story is about ({(a.states||[]).length||'none'})</summary>
+   <div className="adm-perms">{STATES.map(s=><label key={s.slug} style={{fontWeight:500}}><input type="checkbox" style={{width:'auto'}} checked={(a.states||[]).includes(s.slug)} onChange={e=>setA({...a,states:e.target.checked?[...(a.states||[]),s.slug]:(a.states||[]).filter(x=>x!==s.slug)})}/> {s.name}</label>)}</div></details>
   <label>Cover image<input value={a.cover_image_url||''} onChange={set('cover_image_url')} placeholder="Paste an image link, or upload one below"/></label>
   <label>Or upload a cover picture <input type="file" accept="image/*" onChange={async e=>{const f=e.target.files[0];if(!f)return;try{const url=await upload(f,'cover');setA({...a,cover_image_url:url});say('Cover uploaded')}catch(err){say('Upload failed: '+err.message)}}}/></label>
+  <label style={{fontWeight:500}}><input type="checkbox" style={{width:'auto'}} checked={frameOn} onChange={toggleFrame}/> Add the green and gold brand frame to pictures I upload (cover and inside the story)</label>
   {a.cover_image_url&&<img src={a.cover_image_url} alt="" style={{maxWidth:220,borderRadius:10,display:'block',marginBottom:8}}/>}
   <div className="adm-row" style={{margin:'10px 0'}}><label><input type="checkbox" checked={!!a.is_breaking} onChange={tick('is_breaking')}/> Breaking news</label>
    <label><input type="checkbox" checked={!!a.is_sponsored} onChange={tick('is_sponsored')}/> Promoted (sponsored)</label><label><input type="checkbox" checked={a.allow_comments!==false} onChange={tick('allow_comments')}/> Allow comments</label></div>
