@@ -1,5 +1,6 @@
-import {supabase} from '../lib/supabase';
+import {supabase} from '../lib/supabase';import AdClient from './AdClient';
+const MAP={ad_header:'header',ad_sidebar:'sidebar',ad_inline:'inline',ad_article:'article'};
 export default async function AdSlot({name,className=''}){
  const {data}=await supabase.from('app_settings').select('value').eq('key',name).maybeSingle();const v=data?.value;
- if(!/^https:\/\//i.test(v?.image||''))return null;
- return <div className={'ad '+className}><small>ADVERTISEMENT</small><a href={/^https?:\/\//i.test(v.link||'')?v.link:'#'} rel="sponsored noopener noreferrer" target="_blank"><img src={v.image} alt="Advertisement"/></a></div>}
+ const fb=/^https:\/\//i.test(v?.image||'')?{image:v.image,link:/^https?:\/\//i.test(v.link||'')?v.link:''}:null;
+ return <AdClient placement={MAP[name]||'inline'} fallback={fb} className={className}/>}

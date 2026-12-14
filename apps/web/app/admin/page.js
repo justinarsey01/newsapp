@@ -50,23 +50,23 @@ export default function Admin(){
 
 function AdminShell({me,reload}){
  const sup=me.role==='super_admin',can=p=>sup||(me.permissions||[]).includes(p);
- const [tab,setTab]=useState('home'),[edit,setEdit]=useState(null),[toast,setToast]=useState(''),[counts,setCounts]=useState({review:0,tips:0}),[menu,setMenu]=useState(false);
+ const [tab,setTab]=useState('home'),[edit,setEdit]=useState(null),[toast,setToast]=useState(''),[counts,setCounts]=useState({review:0,tips:0,reports:0}),[menu,setMenu]=useState(false);
  const say=m=>{setToast(m);setTimeout(()=>setToast(''),2800)};
  const refresh=async()=>{const r=can('articles.approve')?await sb.from('articles').select('id',{count:'exact',head:true}).eq('status','pending_review'):{count:0};
-  const t=can('tips.manage')?await sb.from('news_tips').select('id',{count:'exact',head:true}).eq('status','new'):{count:0};setCounts({review:r.count||0,tips:t.count||0})};
+  const t=can('tips.manage')?await sb.from('news_tips').select('id',{count:'exact',head:true}).eq('status','new'):{count:0};const q=can('traffic.manage')?await sb.from('field_reports').select('id',{count:'exact',head:true}).eq('status','new'):{count:0};setCounts({review:r.count||0,tips:t.count||0,reports:q.count||0})};
  useEffect(()=>{refresh()},[tab]);
  useEffect(()=>{const h=location.hash.replace('#','');if(['review','tips','traffic'].includes(h))setTab(h)},[]);
  const go=k=>{setTab(k);setEdit(null);setMenu(false)};
  const openEditor=row=>{setEdit(row);setTab('articles');setMenu(false)};
  const NAV=[['Start',[['home','🏠','Overview',true]]],
   ['Content',[['articles','📰','Articles',can('articles.write')||can('articles.approve')],['review','✅','Review queue',can('articles.approve')],['tips','💡','News tips',can('tips.manage')],['videos','🎬','Videos',can('videos.manage')],['categories','🗂️','Categories',can('categories.manage')]]],
-  ['Community',[['comments','💬','Comments',can('comments.moderate')],['notify','📣','Notify readers',can('notifications.send')],['traffic','🚦','Traffic alerts',can('traffic.manage')]]],
-  ['Manage',[['users','👥','Admins and roles',sup],['settings','⚙️','Settings',can('settings.manage')]]]];
+  ['Community',[['comments','💬','Comments',can('comments.moderate')],['notify','📣','Notify readers',can('notifications.send')],['traffic','🚦','Traffic alerts',can('traffic.manage')],['reports','🛣️','Reader reports',can('traffic.manage')]]],
+  ['Manage',[['ads','📢','Advert bookings',can('ads.manage')],['users','👥','Admins and roles',sup],['settings','⚙️','Settings',can('settings.manage')]]]];
  return <div className="adm"><style>{CSS}</style>
   <aside className={'adm-side'+(menu?' open':'')}>
    <div className="adm-user"><b>{me.full_name||'Admin'}</b><small>{me.role.replace('_',' ')}</small></div>
    {NAV.map(([g,items])=>{const v=items.filter(i=>i[3]);return v.length?<div key={g}><div className="adm-g">{g}</div>{v.map(([k,ic,l])=>
-    <button key={k} className={'adm-i'+(tab===k?' on':'')} onClick={()=>go(k)}><span>{ic}</span>{l}{k==='review'&&counts.review>0&&<em>{counts.review}</em>}{k==='tips'&&counts.tips>0&&<em>{counts.tips}</em>}</button>)}</div>:null})}
+    <button key={k} className={'adm-i'+(tab===k?' on':'')} onClick={()=>go(k)}><span>{ic}</span>{l}{k==='review'&&counts.review>0&&<em>{counts.review}</em>}{k==='tips'&&counts.tips>0&&<em>{counts.tips}</em>}{k==='reports'&&counts.reports>0&&<em>{counts.reports}</em>}</button>)}</div>:null})}
    <div className="adm-g">Account</div><button className="adm-i" onClick={()=>sb.auth.signOut().then(reload)}><span>🚪</span>Sign out</button></aside>
   <section className="adm-main">
    <div className="adm-bar"><button className="adm-burger" onClick={()=>setMenu(!menu)}>☰ Menu</button><a href="/" target="_blank" rel="noopener">View website ↗</a></div>
@@ -77,7 +77,7 @@ function AdminShell({me,reload}){
    {tab==='tips'&&<Tips openEditor={openEditor} say={say} refresh={refresh}/>}
    {tab==='videos'&&<Videos say={say}/>}{tab==='categories'&&<Categories say={say}/>}
    {tab==='comments'&&<CommentsAdmin say={say}/>}{tab==='notify'&&<><Notify say={say}/><Newsletter say={say}/></>}
-   {tab==='traffic'&&<TrafficAdmin say={say}/>}{tab==='users'&&<Users say={say}/>}{tab==='settings'&&<Settings say={say}/>}</section>
+   {tab==='traffic'&&<TrafficAdmin say={say}/>}{tab==='reports'&&<ReportsAdmin say={say} refresh={refresh}/>}{tab==='ads'&&<BookingsAdmin say={say}/>}{tab==='users'&&<Users say={say}/>}{tab==='settings'&&<Settings say={say}/>}</section>
   {toast&&<div className="adm-toast" role="status">{toast}</div>}</div>}
 
 function Overview({me,can,counts,go,openEditor,say}){
@@ -241,7 +241,7 @@ function Settings({say}){
    <label style={{display:'inline-flex',gap:8,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} checked={m} onChange={async e=>{const v=e.target.checked;if(v&&!sure('Turn on maintenance mode? Everyone using the app will see an updating message.'))return;setM(v);await save('maintenance',v)}}/> Maintenance mode is {m?'ON':'off'}</label></div>
   <div className="card"><h3 className="adm-h">Social links</h3><p className="mut">Shown in the website footer and in the app. Leave blank to hide one.</p>
    {SOCIAL.map(k=><label key={k} style={{textTransform:'capitalize'}}>{k}<input value={so[k]||''} onChange={e=>setSo({...so,[k]:e.target.value})} placeholder="https://..."/></label>)}<button className="p" onClick={()=>save('social',so)}>Save social links</button></div>
-  <div className="card"><h3 className="adm-h">Advert spaces</h3><p className="mut">Paste a banner picture link and where it should lead. Leave empty to hide the space.</p>
+  <div className="card"><h3 className="adm-h">Default adverts</h3><p className="mut">Shown when no booking matches a reader. Paste a banner picture link and where it should lead. Leave empty to hide.</p>
    {ADS.map(([k,l,h])=><div key={k} style={{marginBottom:12}}><b>{l}</b> <span className="mut">· {h}</span>
     <input placeholder="Picture link" value={(ads[k]||{}).image||''} onChange={e=>setAds({...ads,[k]:{...(ads[k]||{}),image:e.target.value}})}/><input placeholder="Link when tapped" value={(ads[k]||{}).link||''} onChange={e=>setAds({...ads,[k]:{...(ads[k]||{}),link:e.target.value}})}/></div>)}
    <button className="p" onClick={async()=>{for(const [k] of ADS)await sb.from('app_settings').upsert({key:k,value:ads[k]||{}});say('Adverts saved')}}>Save adverts</button></div></div>}
@@ -266,7 +266,7 @@ function Alerts({say}){
   :st==='on'?<button onClick={off}>🔕 Turn off alerts on this device</button>:<button className="p" disabled={st==='busy'||st==='checking'} onClick={on}>{st==='busy'?'Turning on…':'🔔 Turn on alerts on this device'}</button>}</div>}
 
 const TCITIES=['Lagos','Abuja','Port Harcourt','Kano','Ibadan','Enugu','Abeokuta','Asaba','Onitsha','Benin City','Owerri','Other'];
-const KINDS={traffic:'🚗 Heavy traffic',accident:'💥 Accident',flood:'🌊 Flooding',roadwork:'🚧 Road works',closure:'⛔ Road closed',police:'👮 Checkpoint'};
+const KINDS={traffic:'🚗 Heavy traffic',accident:'💥 Accident',flood:'🌊 Flooding',roadwork:'🚧 Road works',closure:'⛔ Road closed',police:'👮 Checkpoint',weather:'🌦️ Weather alert'};
 const SEV={clear:'Clear',moderate:'Moderate',heavy:'Heavy',blocked:'Blocked'};
 const DUR=[[30,'30 minutes'],[60,'1 hour'],[180,'3 hours'],[360,'6 hours'],[720,'12 hours'],[1440,'24 hours']];
 function TrafficAdmin({say}){
@@ -295,3 +295,63 @@ function TrafficAdmin({say}){
    <p className="mut">{on?'Live until '+when(a.expires_at):'Ended '+when(a.expires_at)}</p>
    <div className="adm-row">{on&&<button onClick={async()=>{await sb.from('traffic_alerts').update({expires_at:new Date().toISOString()}).eq('id',a.id);say('Alert ended');load()}}>⏹ End now</button>}
    <button className="danger" onClick={async()=>{if(!sure('Delete this alert?'))return;await sb.from('traffic_alerts').delete().eq('id',a.id);say('Alert deleted');load()}}>🗑 Delete</button></div></div>})}</div>}
+
+const PLACES={header:'Header banner (every page)',sidebar:'Home page sidebar',inline:'Between sections and category pages',article:'Below each story'};
+const lagosToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
+function BookingsAdmin({say}){
+ const blank={advertiser:'',placement:'sidebar',image_url:'',link_url:'',states:[],starts_on:lagosToday(),ends_on:lagosToday()};
+ const [f,setF]=useState(blank),[l,setL]=useState([]),[busy,setBusy]=useState(false);
+ const load=async()=>setL((await sb.from('ad_bookings').select('*').order('starts_on',{ascending:false}).limit(150)).data||[]);useEffect(()=>{load()},[]);
+ const set=k=>e=>setF({...f,[k]:e.target.value});
+ const tog=s=>setF({...f,states:f.states.includes(s)?f.states.filter(x=>x!==s):[...f.states,s]});
+ const names=b=>b.states.length?b.states.map(s=>(STATES.find(x=>x.slug===s)||{}).name||s).join(', '):'All Nigeria';
+ const status=b=>{const t=lagosToday();return !b.active?'paused':b.ends_on<t?'ended':b.starts_on>t?'upcoming':'live'};
+ const save=async()=>{if(!f.advertiser.trim())return say('Add the advertiser name');if(!/^https:\/\//i.test(f.image_url))return say('Upload a banner picture first');
+  if(f.link_url&&!/^https?:\/\//i.test(f.link_url))return say('The link must start with http:// or https://');if(f.ends_on<f.starts_on)return say('The end date is before the start date');
+  setBusy(true);const {error}=await sb.from('ad_bookings').insert({advertiser:f.advertiser.trim(),placement:f.placement,image_url:f.image_url,link_url:f.link_url||null,states:f.states,starts_on:f.starts_on,ends_on:f.ends_on});
+  setBusy(false);if(error)return say(error.message);say('Booking saved');setF(blank);load()};
+ const days=Math.round((new Date(f.ends_on)-new Date(f.starts_on))/86400000)+1;
+ const rank={live:0,upcoming:1,paused:2,ended:3};
+ const rows=[...l].sort((x,y)=>rank[status(x)]-rank[status(y)]);
+ const report=b=>{const r=b.views?Math.round(b.clicks/b.views*1000)/10:0;
+  return 'Advert report: '+b.advertiser+'\nWhere: '+PLACES[b.placement]+'\nStates: '+names(b)+'\nDates: '+b.starts_on+(b.ends_on!==b.starts_on?' to '+b.ends_on:'')+'\nViews: '+b.views+'\nClicks: '+b.clicks+'\nClick rate: '+r+'%'};
+ return <div><h2 className="adm-h">Advert bookings</h2><p className="adm-sub">Book a banner for chosen states and dates. It shows only to readers of those states, then stops by itself.</p>
+  <div className="card"><label>Advertiser<input value={f.advertiser} onChange={set('advertiser')} placeholder="e.g. Enugu Furniture Fair"/></label>
+   <label>Where it shows<select value={f.placement} onChange={set('placement')}>{Object.entries(PLACES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+   <label>Banner picture<input type="file" accept="image/*" onChange={async e=>{const x=e.target.files[0];if(!x)return;try{setF({...f,image_url:await upload(x,'ad')});say('Banner uploaded')}catch(err){say('Upload failed: '+err.message)}}}/></label>
+   {f.image_url&&<img src={f.image_url} alt="" style={{maxWidth:280,borderRadius:10,display:'block',marginBottom:8}}/>}
+   <label>Link when tapped (optional)<input value={f.link_url} onChange={set('link_url')} placeholder="https://..."/></label>
+   <div className="adm-row"><label>Start date<input type="date" value={f.starts_on} onChange={set('starts_on')}/></label><label>End date<input type="date" value={f.ends_on} onChange={set('ends_on')}/></label></div>
+   <details style={{margin:'8px 0'}}><summary style={{cursor:'pointer',fontWeight:600,fontSize:14}}>States ({f.states.length||'all of Nigeria'})</summary><p className="mut">Leave everything unticked to show in every state.</p>
+    <div className="adm-perms">{STATES.map(s=><label key={s.slug} style={{fontWeight:500}}><input type="checkbox" style={{width:'auto'}} checked={f.states.includes(s.slug)} onChange={()=>tog(s.slug)}/> {s.name}</label>)}</div></details>
+   <p className="mut">Shows in {f.states.length?f.states.map(s=>(STATES.find(x=>x.slug===s)||{}).name).join(', '):'all of Nigeria'} for {days>0?days:'?'} day{days===1?'':'s'}, on Nigerian time.</p>
+   <button className="p" disabled={busy} onClick={save}>📢 Save booking</button></div>
+  {!rows.length&&<p className="mut">No bookings yet.</p>}
+  {rows.map(b=>{const st=status(b),r=b.views?Math.round(b.clicks/b.views*1000)/10:0;return <div className="card" key={b.id} style={{opacity:st==='ended'?.6:1}}>
+   <div className="adm-row" style={{justifyContent:'space-between'}}><b>{b.advertiser}</b><span className={'adm-badge '+(st==='live'?'published':st==='upcoming'?'pending_review':st==='paused'?'':'rejected')}>{st}</span></div>
+   <p className="mut">{PLACES[b.placement]} · {names(b)} · {b.starts_on}{b.ends_on!==b.starts_on?' to '+b.ends_on:''}</p>
+   <img src={b.image_url} alt="" style={{maxWidth:240,borderRadius:8,display:'block',marginBottom:8}}/>
+   <p><b>{b.views}</b> views · <b>{b.clicks}</b> clicks · {r}% click rate</p>
+   <div className="adm-row"><button onClick={async()=>{await sb.from('ad_bookings').update({active:!b.active}).eq('id',b.id);load()}}>{b.active?'⏸ Pause':'▶ Resume'}</button>
+    <button onClick={async()=>{try{await navigator.clipboard.writeText(report(b));say('Report copied. Paste it to the advertiser.')}catch(e){say('Could not copy')}}}>📋 Copy report</button>
+    <button className="danger" onClick={async()=>{if(!sure('Delete the booking for "'+b.advertiser+'"? Its view and click counts will be lost.'))return;await sb.from('ad_bookings').delete().eq('id',b.id);say('Booking deleted');load()}}>🗑 Delete</button></div></div>})}</div>}
+
+function ReportsAdmin({say,refresh}){
+ const [l,setL]=useState([]),[fs,setFs]=useState('new'),[opt,setOpt]=useState({});
+ const load=async()=>{let q=sb.from('field_reports').select('*').order('created_at',{ascending:false}).limit(100);if(fs!=='all')q=q.eq('status',fs);setL((await q).data||[]);refresh()};
+ useEffect(()=>{load()},[fs]);
+ const o=r=>({severity:'heavy',mins:180,...(opt[r.id]||{})}),setO=(r,p)=>setOpt({...opt,[r.id]:{...o(r),...p}});
+ const post=async r=>{const x=o(r),city=r.city||(STATES.find(s=>s.slug===r.state)||{}).name||'Other';
+  if(!sure('Post this as a live alert for '+city+'? Check it with another source first.'))return;
+  const {error}=await sb.from('traffic_alerts').insert({city,road:r.place,kind:r.kind,severity:x.severity,details:r.details||null,expires_at:new Date(Date.now()+x.mins*60000).toISOString()});
+  if(error)return say(error.message);await sb.from('field_reports').update({status:'posted'}).eq('id',r.id);say('Alert posted');load()};
+ return <div><h2 className="adm-h">Reader reports</h2><p className="adm-sub">Traffic and weather reports sent by readers. Check each one before posting it as a live alert.</p>
+  <div className="adm-row" style={{marginBottom:10}}>{[['new','New'],['posted','Posted'],['rejected','Rejected'],['all','All']].map(([k,v])=><button key={k} className={fs===k?'p':''} onClick={()=>setFs(k)}>{v}</button>)}</div>
+  {!l.length&&<p className="mut">No reports here.</p>}
+  {l.map(r=>{const x=o(r);return <div className="card" key={r.id}><div className="adm-row" style={{justifyContent:'space-between'}}><b>{KINDS[r.kind]||r.kind} · {r.place}</b><span className="adm-badge">{r.status}</span></div>
+   <p className="mut">{[r.city,(STATES.find(s=>s.slug===r.state)||{}).name].filter(Boolean).join(', ')||'No location'} · from {r.author_name}{r.contact?' · Contact: '+r.contact:''} · {when(r.created_at)}</p>
+   {r.details&&<p style={{whiteSpace:'pre-wrap'}}>{r.details}</p>}
+   {r.status==='new'&&<div className="adm-row"><label>How bad?<select value={x.severity} onChange={e=>setO(r,{severity:e.target.value})}>{Object.entries(SEV).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <label>Show for<select value={x.mins} onChange={e=>setO(r,{mins:Number(e.target.value)})}>{DUR.map(([m,lb])=><option key={m} value={m}>{lb}</option>)}</select></label>
+    <button className="p" onClick={()=>post(r)}>🚦 Post as alert</button><button onClick={async()=>{await sb.from('field_reports').update({status:'rejected'}).eq('id',r.id);load()}}>Reject</button></div>}
+   <button className="danger" onClick={async()=>{if(!sure('Delete this report permanently?'))return;await sb.from('field_reports').delete().eq('id',r.id);say('Report deleted');load()}}>🗑 Delete</button></div>})}</div>}

@@ -161,3 +161,9 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.2px}
 .stfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.stchip{padding:7px 10px;max-width:100px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* booking-v1 */
+.catwrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.cl.pin{flex:none}
+@media(max-width:960px){.catwrap{order:3;flex-basis:100%}.links{order:0;flex:1 1 auto}}
+.foot .stchip{background:transparent;color:#cfe3d6;border-color:rgba(255,255,255,.3)}
+.ad img{max-width:100%;height:auto;border-radius:10px}

@@ -4,6 +4,7 @@ export const metadata={title:'Weather in Nigerian cities',description:'Current w
 const day=d=>new Date(d+'T12:00:00').toLocaleDateString('en-NG',{weekday:'short'});
 export default async function Weather(){const w=await getWeather();
  return <main><h1 style={{textAlign:'center'}}>Weather across Nigeria</h1>
+  <p style={{textAlign:'center'}}><a className="morebtn" href="/report">📣 Send us a traffic or weather report</a></p>
   <p className="mut" style={{textAlign:'center'}}>Updated every 30 minutes. Forecast data from Open-Meteo.com.</p>
   {!w&&<p className="mut" style={{textAlign:'center'}}>Weather is unavailable right now. Please try again shortly.</p>}
   <div className="wgrid">{(w||[]).map(c=><div className="card wcard" key={c.slug}><div className="whead"><b>{c.name}</b><span className="wtemp">{c.icon} {c.temp}°C</span></div>
